@@ -1,0 +1,43 @@
+{
+  "type": "record",
+  "name": "Y1564Result",
+  "namespace": "ai.netpulse.oam.y1564",
+  "doc": "ITU-T Y.1564 Service Activation Test result. Measures Ethernet service quality against acceptance criteria.",
+  "fields": [
+    {"name": "test_id", "type": "string", "doc": "Unique test execution identifier (UUID)"},
+    {"name": "timestamp", "type": "string", "doc": "ISO-8601 UTC timestamp of measurement"},
+    {"name": "service_id", "type": "string", "doc": "Unique service identifier"},
+    {"name": "service_type", "type": "string", "doc": "Service type: ELINE, ELAN, EVPN, VPLS, IPVPN"},
+    {"name": "stream_id", "type": "int", "doc": "Test stream index within the service"},
+    {
+      "name": "metrics",
+      "type": {
+        "type": "record",
+        "name": "Y1564Metrics",
+        "fields": [
+          {"name": "throughput_kbps", "type": "double", "doc": "Measured throughput in kbps"},
+          {"name": "frame_loss_ratio", "type": "double", "doc": "Frame loss ratio (0.0 to 1.0)"},
+          {"name": "latency_us", "type": "double", "doc": "One-way frame delay in microseconds"},
+          {"name": "jitter_us", "type": "double", "doc": "Frame delay variation in microseconds"},
+          {"name": "availability_pct", "type": "double", "doc": "Service availability percentage"}
+        ]
+      }
+    },
+    {"name": "pass_fail", "type": "string", "doc": "PASS or FAIL against acceptance criteria"},
+    {
+      "name": "acceptance_criteria",
+      "type": {
+        "type": "record",
+        "name": "AcceptanceCriteria",
+        "fields": [
+          {"name": "cir_kbps", "type": "double", "doc": "Committed Information Rate in kbps"},
+          {"name": "max_latency_us", "type": "double", "doc": "Maximum allowed latency in microseconds"},
+          {"name": "max_jitter_us", "type": "double", "doc": "Maximum allowed jitter in microseconds"},
+          {"name": "max_frame_loss_ratio", "type": "double", "doc": "Maximum allowed frame loss ratio"}
+        ]
+      }
+    },
+    {"name": "test_phase", "type": "string", "doc": "SERVICE_CONFIG or SERVICE_PERFORMANCE"},
+    {"name": "service_state", "type": "string", "doc": "NORMAL, DEGRADING, CRITICAL, RECOVERING"}
+  ]
+}

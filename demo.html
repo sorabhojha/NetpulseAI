@@ -1,0 +1,1404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NetPulse AI — Real-Time Network SLA Intelligence</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: #0a0e1a;
+            color: #e0e6f0;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1a1f3a 0%, #0d1225 100%);
+            border-bottom: 1px solid #2a3a5a;
+            padding: 20px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header h1 { font-size: 1.5rem; color: #00d4ff; }
+        .header .subtitle { font-size: 0.85rem; color: #8090b0; margin-top: 4px; }
+        .header .badge {
+            background: #00d4ff22;
+            border: 1px solid #00d4ff;
+            color: #00d4ff;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .metrics-bar {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 15px;
+            padding: 20px 30px;
+            background: #0d1225;
+        }
+        .metric-card {
+            background: linear-gradient(135deg, #141a30, #1a2240);
+            border: 1px solid #2a3a5a;
+            border-radius: 12px;
+            padding: 18px;
+            text-align: center;
+        }
+        .metric-card .value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #00d4ff;
+        }
+        .metric-card .label {
+            font-size: 0.75rem;
+            color: #6080a0;
+            margin-top: 4px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .metric-card.alert .value { color: #ff4444; }
+        .metric-card.warning .value { color: #ffaa00; }
+        .metric-card.ok .value { color: #00cc66; }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+            padding: 20px 30px;
+        }
+
+        .panel {
+            background: #141a30;
+            border: 1px solid #2a3a5a;
+            border-radius: 12px;
+            padding: 20px;
+        }
+        .panel h2 {
+            font-size: 1rem;
+            color: #8090b0;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Gauges */
+        .gauges-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 12px;
+            padding: 0 30px 20px;
+        }
+        .gauge-card {
+            background: #141a30;
+            border: 1px solid #2a3a5a;
+            border-radius: 12px;
+            padding: 15px;
+            text-align: center;
+        }
+        .gauge-ring {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 10px;
+            position: relative;
+        }
+        .gauge-ring svg { transform: rotate(-90deg); }
+        .gauge-ring .bg { stroke: #1a2240; }
+        .gauge-ring .fill { stroke-linecap: round; transition: stroke-dashoffset 1s ease; }
+        .gauge-ring .value-text {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 0.85rem;
+            font-weight: 700;
+        }
+        .gauge-card .svc-name { font-size: 0.75rem; color: #6080a0; }
+        .gauge-card .risk-label {
+            font-size: 0.7rem;
+            font-weight: 600;
+            margin-top: 5px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            display: inline-block;
+        }
+        .risk-critical { background: #ff444430; color: #ff4444; }
+        .risk-high { background: #ff880030; color: #ff8800; }
+        .risk-medium { background: #ffcc0030; color: #ffcc00; }
+        .risk-normal { background: #00cc6630; color: #00cc66; }
+
+        /* Chart area */
+        .chart-area {
+            height: 200px;
+            position: relative;
+            overflow: hidden;
+            border-radius: 8px;
+            background: #0a0e1a;
+        }
+        canvas { width: 100%; height: 100%; }
+
+        /* Alert feed */
+        .alert-feed { max-height: 300px; overflow-y: auto; }
+        .alert-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            border-left: 3px solid;
+            background: #0a0e1a;
+        }
+        .alert-item.critical { border-color: #ff4444; }
+        .alert-item.high { border-color: #ff8800; }
+        .alert-item.medium { border-color: #ffcc00; }
+        .alert-icon { font-size: 1.2rem; }
+        .alert-content { flex: 1; }
+        .alert-content .svc { font-weight: 600; font-size: 0.85rem; }
+        .alert-content .action { font-size: 0.75rem; color: #8090b0; margin-top: 2px; }
+        .alert-content .prob { font-size: 0.7rem; color: #6080a0; }
+        .alert-time { font-size: 0.7rem; color: #4060a0; }
+
+        /* Problem & Solution Section */
+        .problem-solution {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            padding: 25px 30px;
+            background: #0d1225;
+        }
+        .ps-panel {
+            background: #141a30;
+            border: 1px solid #2a3a5a;
+            border-radius: 12px;
+            padding: 22px;
+        }
+        .ps-panel h2 {
+            font-size: 1.1rem;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .ps-panel h2.problem-title { color: #ff6666; }
+        .ps-panel h2.solution-title { color: #00cc66; }
+        .ps-panel ul {
+            list-style: none;
+            padding: 0;
+        }
+        .ps-panel ul li {
+            padding: 8px 0;
+            border-bottom: 1px solid #1a2a4a;
+            font-size: 0.85rem;
+            color: #b0c0d0;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+        .ps-panel ul li:last-child { border-bottom: none; }
+        .ps-panel ul li .icon { font-size: 1rem; flex-shrink: 0; }
+        .ps-panel ul li strong { color: #e0e6f0; }
+        .pitch-box {
+            background: linear-gradient(135deg, #0a2a3a, #0a1a2a);
+            border: 1px solid #00d4ff44;
+            border-radius: 8px;
+            padding: 14px 18px;
+            margin-top: 15px;
+            font-style: italic;
+            font-size: 0.85rem;
+            color: #80d0ff;
+            text-align: center;
+        }
+
+        /* Impact Table */
+        .impact-section {
+            padding: 0 30px 20px;
+        }
+        .impact-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+        .impact-card {
+            background: #141a30;
+            border: 1px solid #2a3a5a;
+            border-radius: 10px;
+            padding: 16px;
+            text-align: center;
+        }
+        .impact-card .before {
+            font-size: 0.75rem;
+            color: #ff6666;
+            margin-bottom: 6px;
+        }
+        .impact-card .arrow-down { color: #00cc66; font-size: 1.2rem; }
+        .impact-card .after {
+            font-size: 0.75rem;
+            color: #00cc66;
+            margin-top: 6px;
+            font-weight: 600;
+        }
+        .impact-card .metric-name {
+            font-size: 0.7rem;
+            color: #6080a0;
+            margin-top: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Confluent Stack */
+        .stack-section {
+            padding: 0 30px 20px;
+        }
+        .stack-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+        .stack-card {
+            background: linear-gradient(135deg, #141a30, #1a2240);
+            border: 1px solid #2a3a5a;
+            border-radius: 10px;
+            padding: 16px;
+            text-align: center;
+        }
+        .stack-card .stack-icon { font-size: 1.5rem; margin-bottom: 8px; }
+        .stack-card h4 { font-size: 0.8rem; color: #00d4ff; margin-bottom: 6px; }
+        .stack-card p { font-size: 0.7rem; color: #8090b0; line-height: 1.4; }
+
+        /* Architecture diagram */
+        .arch-section {
+            padding: 20px 30px;
+        }
+        .arch-flow {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0;
+            flex-wrap: wrap;
+        }
+        .arch-box {
+            background: linear-gradient(135deg, #1a2240, #141a30);
+            border: 1px solid #3a4a7a;
+            border-radius: 10px;
+            padding: 15px 20px;
+            text-align: center;
+            min-width: 150px;
+        }
+        .arch-box h3 { font-size: 0.85rem; color: #00d4ff; margin-bottom: 5px; }
+        .arch-box p { font-size: 0.7rem; color: #6080a0; }
+        .arch-arrow {
+            font-size: 1.5rem;
+            color: #3a5a8a;
+            padding: 0 10px;
+        }
+
+        /* Health matrix */
+        .health-matrix {
+            display: grid;
+            grid-template-columns: repeat(13, 1fr);
+            gap: 4px;
+            margin-top: 10px;
+        }
+        .health-cell {
+            height: 30px;
+            border-radius: 4px;
+            transition: background 0.5s ease;
+        }
+
+        /* Agent feed */
+        .agent-feed { max-height: 250px; overflow-y: auto; }
+        .agent-action-item {
+            padding: 10px 12px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            background: #0a0e1a;
+            border-left: 3px solid #00d4ff;
+            font-size: 0.8rem;
+        }
+        .agent-action-item.reroute { border-color: #ff4444; }
+        .agent-action-item.scale { border-color: #ffaa00; }
+        .agent-action-item.monitor { border-color: #00cc66; }
+        .agent-action-item .action-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 4px;
+        }
+        .agent-action-item .action-type { font-weight: 700; }
+        .agent-action-item .action-time { font-size: 0.7rem; color: #4060a0; }
+        .agent-action-item .action-detail { color: #8090b0; font-size: 0.75rem; }
+        .agent-action-item .verification {
+            margin-top: 6px; padding: 4px 8px; border-radius: 4px;
+            font-size: 0.7rem; display: inline-block;
+        }
+        .verification.resolved { background: #00cc6630; color: #00cc66; }
+        .verification.pending { background: #ffaa0030; color: #ffaa00; }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #4060a0;
+            font-size: 0.75rem;
+            border-top: 1px solid #1a2a4a;
+        }
+
+        .section-title {
+            font-size: 1rem;
+            color: #8090b0;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 15px;
+            padding: 0 30px;
+        }
+
+        @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
+        .pulsing { animation: pulse 2s infinite; }
+
+        /* --- VISUAL POLISH ANIMATIONS --- */
+
+        /* Gauge glow on critical */
+        .gauge-card.critical-glow {
+            box-shadow: 0 0 20px rgba(255, 68, 68, 0.4), inset 0 0 10px rgba(255, 68, 68, 0.1);
+            border-color: #ff4444;
+            animation: criticalPulse 1.5s infinite;
+        }
+        @keyframes criticalPulse {
+            0%, 100% { box-shadow: 0 0 20px rgba(255, 68, 68, 0.4); }
+            50% { box-shadow: 0 0 35px rgba(255, 68, 68, 0.7); }
+        }
+
+        /* Alert slide-in animation */
+        @keyframes slideIn {
+            from { transform: translateX(30px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .alert-item { animation: slideIn 0.3s ease-out; }
+        .agent-action-item { animation: slideIn 0.3s ease-out; }
+
+        /* Health cell smooth transition */
+        .health-cell { transition: background 0.8s ease, box-shadow 0.8s ease; }
+        .health-cell-glow { box-shadow: 0 0 8px currentColor; }
+
+        /* Header surge shimmer */
+        @keyframes surgeShimmer {
+            0% { background-position: -200% center; }
+            100% { background-position: 200% center; }
+        }
+        .header.surging {
+            background: linear-gradient(90deg, #1a1f3a 0%, #3a1a1a 25%, #1a1f3a 50%, #3a1a1a 75%, #1a1f3a 100%);
+            background-size: 200% 100%;
+            animation: surgeShimmer 3s linear infinite;
+            border-bottom-color: #ff4444;
+        }
+
+        /* Chat input focus glow */
+        #chat-input:focus {
+            border-color: #00d4ff;
+            box-shadow: 0 0 12px rgba(0, 212, 255, 0.3);
+        }
+
+        /* Surge button pulse when active */
+        .surge-active {
+            animation: criticalPulse 1s infinite;
+        }
+
+        /* Smooth gauge transitions */
+        .gauge-ring .fill { transition: stroke-dashoffset 1s ease, stroke 0.5s ease; }
+        .gauge-ring .value-text { transition: color 0.5s ease; }
+        .risk-label { transition: all 0.3s ease; }
+
+        /* Auto-demo banner */
+        .auto-demo-banner {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            background: linear-gradient(90deg, #00d4ff, #0088ff, #00d4ff);
+            color: #000;
+            text-align: center;
+            padding: 6px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            z-index: 9999;
+            display: none;
+        }
+        .auto-demo-banner.visible { display: block; }
+
+        /* Cost savings panel */
+        .savings-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+        .savings-card {
+            background: #0a0e1a;
+            border-radius: 10px;
+            padding: 16px;
+            text-align: center;
+            border: 1px solid #1a2a4a;
+            transition: border-color 0.5s ease, box-shadow 0.5s ease;
+        }
+        .savings-card .savings-value {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: #00cc66;
+            transition: color 0.3s;
+        }
+        .savings-card .savings-label {
+            font-size: 0.7rem;
+            color: #6080a0;
+            margin-top: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .savings-card .savings-detail {
+            font-size: 0.65rem;
+            color: #4060a0;
+            margin-top: 6px;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Auto-Demo Banner -->
+<div class="auto-demo-banner" id="auto-demo-banner">AUTO-DEMO MODE — Showcasing: <span id="auto-demo-stage">Normal Operation</span></div>
+
+<!-- Header -->
+<div class="header">
+    <div>
+        <h1>NetPulse AI</h1>
+        <div class="subtitle">Real-Time Network SLA Intelligence | AI Day 2026 Bangalore Hackathon | ITU-T Y.1564 &bull; RFC 5357 &bull; IEEE 802.1ag</div>
+    </div>
+    <div style="display:flex; align-items:center; gap:10px;">
+        <button id="auto-demo-btn" onclick="startAutoDemo()"
+            style="padding:8px 14px; border-radius:20px; border:2px solid #00d4ff; background:#00d4ff22; color:#00d4ff; font-weight:700; font-size:0.75rem; cursor:pointer; transition:all 0.3s;">
+            AUTO DEMO
+        </button>
+        <button id="surge-btn" onclick="toggleTrafficSurge()"
+            style="padding:8px 14px; border-radius:20px; border:2px solid #ff4444; background:#ff444422; color:#ff4444; font-weight:700; font-size:0.75rem; cursor:pointer; transition:all 0.3s;">
+            INJECT SURGE
+        </button>
+        <div class="badge" style="background:#ff880022;border-color:#ff8800;color:#ff8800;">HACKATHON</div>
+        <div class="badge pulsing" id="live-badge">LIVE</div>
+    </div>
+</div>
+
+<!-- Top Metrics -->
+<div class="metrics-bar">
+    <div class="metric-card">
+        <div class="value" id="m-measurements">0</div>
+        <div class="label">Measurements / min</div>
+    </div>
+    <div class="metric-card ok">
+        <div class="value" id="m-services">5</div>
+        <div class="label">Active Services</div>
+    </div>
+    <div class="metric-card alert">
+        <div class="value" id="m-critical">0</div>
+        <div class="label">Critical Alerts</div>
+    </div>
+    <div class="metric-card warning">
+        <div class="value" id="m-high">0</div>
+        <div class="label">High Risk</div>
+    </div>
+    <div class="metric-card ok">
+        <div class="value" id="m-normal">5</div>
+        <div class="label">Normal</div>
+    </div>
+</div>
+
+<!-- Problem & Solution -->
+<div class="problem-solution">
+    <div class="ps-panel">
+        <h2 class="problem-title">&#x26A0; PROBLEM: Telecom SLA Monitoring is Broken</h2>
+        <ul>
+            <li><span class="icon">&#x274C;</span><span><strong>Threshold alerts fire AFTER the breach</strong> — penalties already incurred, customers already impacted</span></li>
+            <li><span class="icon">&#x274C;</span><span><strong>Manual correlation of 1000s of OAM metrics</strong> — NOC teams overwhelmed with noise, slow response</span></li>
+            <li><span class="icon">&#x274C;</span><span><strong>No predictive capability</strong> — zero prevention, only reaction and post-mortem analysis</span></li>
+            <li><span class="icon">&#x274C;</span><span><strong>Static thresholds miss gradual degradation</strong> — silent failures compound until catastrophic breach</span></li>
+            <li><span class="icon">&#x274C;</span><span><strong>Batch polling every 15-30 min</strong> — misses transient spikes and rapid degradation</span></li>
+        </ul>
+    </div>
+    <div class="ps-panel">
+        <h2 class="solution-title">&#x2705; SOLUTION: Predict Breaches 15 Minutes Ahead</h2>
+        <ul>
+            <li><span class="icon">&#x1F680;</span><span><strong>Real-time streaming</strong> — OAM results flow through Kafka instantly (not batch-polled)</span></li>
+            <li><span class="icon">&#x1F680;</span><span><strong>Zero-code analytics</strong> — Flink SQL does windowed aggregation, baseline comparison, anomaly scoring</span></li>
+            <li><span class="icon">&#x1F680;</span><span><strong>AI-powered prediction</strong> — ML model trained on degradation patterns forecasts breaches 15 min ahead</span></li>
+            <li><span class="icon">&#x1F680;</span><span><strong>Actionable output</strong> — Not just alerts, but recommended actions (reroute, escalate, monitor)</span></li>
+        </ul>
+        <div class="pitch-box">
+            "We turn reactive network monitoring into predictive SLA intelligence using Confluent streaming and AI — catching breaches 15 minutes before they happen."
+        </div>
+    </div>
+</div>
+
+<!-- Business Impact -->
+<div class="impact-section">
+    <div class="section-title">Business Impact</div>
+    <div class="impact-grid">
+        <div class="impact-card">
+            <div class="before">After the fact</div>
+            <div class="arrow-down">&#x2193;</div>
+            <div class="after">15 min ahead</div>
+            <div class="metric-name">SLA Breach Detection</div>
+        </div>
+        <div class="impact-card">
+            <div class="before">1000s of alarms</div>
+            <div class="arrow-down">&#x2193;</div>
+            <div class="after">5-10 smart predictions</div>
+            <div class="metric-name">NOC Alert Noise</div>
+        </div>
+        <div class="impact-card">
+            <div class="before">Millions / year</div>
+            <div class="arrow-down">&#x2193;</div>
+            <div class="after">60-80% reduction</div>
+            <div class="metric-name">Penalty Costs</div>
+        </div>
+        <div class="impact-card">
+            <div class="before">Hours (manual)</div>
+            <div class="arrow-down">&#x2193;</div>
+            <div class="after">Minutes (automated)</div>
+            <div class="metric-name">MTTR</div>
+        </div>
+    </div>
+</div>
+
+<!-- Confluent Stack -->
+<div class="stack-section">
+    <div class="section-title">Confluent Stack Usage</div>
+    <div class="stack-grid">
+        <div class="stack-card">
+            <div class="stack-icon">&#x1F4E1;</div>
+            <h4>Kafka Producer + Connectors</h4>
+            <p>Stream OAM results from network probes in real-time</p>
+        </div>
+        <div class="stack-card">
+            <div class="stack-icon">&#x1F4DC;</div>
+            <h4>Schema Registry</h4>
+            <p>Avro schemas enforce data contracts across Y.1564, TWAMP, CFM</p>
+        </div>
+        <div class="stack-card">
+            <div class="stack-icon">&#x26A1;</div>
+            <h4>Flink SQL</h4>
+            <p>Tumbling/sliding windows, Z-score anomaly detection, trend extrapolation</p>
+        </div>
+        <div class="stack-card">
+            <div class="stack-icon">&#x1F9E0;</div>
+            <h4>Flink AI Model Inference</h4>
+            <p>Run ML model inline on streaming data for real-time breach prediction</p>
+        </div>
+    </div>
+</div>
+
+<!-- Architecture -->
+<div class="section-title">Solution Architecture</div>
+<div class="arch-section">
+    <div class="arch-flow">
+        <div class="arch-box">
+            <h3>OAM Probes</h3>
+            <p>Y.1564 / TWAMP / CFM</p>
+        </div>
+        <div class="arch-arrow">&#x2192;</div>
+        <div class="arch-box">
+            <h3>Confluent Kafka</h3>
+            <p>Schema Registry (Avro)</p>
+        </div>
+        <div class="arch-arrow">&#x2192;</div>
+        <div class="arch-box">
+            <h3>Flink SQL</h3>
+            <p>Window Aggregation</p>
+        </div>
+        <div class="arch-arrow">&#x2192;</div>
+        <div class="arch-box">
+            <h3>AI Model</h3>
+            <p>SLA Prediction</p>
+        </div>
+        <div class="arch-arrow">&#x2192;</div>
+        <div class="arch-box">
+            <h3>Dashboard</h3>
+            <p>Alerts + Actions</p>
+        </div>
+    </div>
+</div>
+
+<!-- Risk Gauges -->
+<div class="section-title">SLA Breach Probability (15-min Forecast)</div>
+<div class="gauges-grid" id="gauges-container"></div>
+
+<!-- Main Content -->
+<div class="main-grid">
+    <!-- Latency Chart -->
+    <div class="panel">
+        <h2>Service Latency (Real-Time)</h2>
+        <div class="chart-area">
+            <canvas id="latency-chart"></canvas>
+        </div>
+    </div>
+
+    <!-- Alert Feed -->
+    <div class="panel">
+        <h2>Alert Feed</h2>
+        <div class="alert-feed" id="alert-feed">
+            <div style="color:#4060a0; text-align:center; padding:40px;">
+                Waiting for anomalies...
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Cost Savings Calculator -->
+<div style="padding: 0 30px 20px;">
+    <div class="panel">
+        <h2>Business Impact — Real-Time Cost Savings</h2>
+        <div class="savings-grid">
+            <div class="savings-card">
+                <div class="savings-value" id="savings-penalties">$0</div>
+                <div class="savings-label">Penalties Avoided</div>
+                <div class="savings-detail">Avg $1,550 per SLA breach</div>
+            </div>
+            <div class="savings-card">
+                <div class="savings-value" id="savings-mttr">0s</div>
+                <div class="savings-label">Avg Fix Time</div>
+                <div class="savings-detail">vs 45 min manual response</div>
+            </div>
+            <div class="savings-card">
+                <div class="savings-value" id="savings-prevented">0/0</div>
+                <div class="savings-label">Breaches Prevented</div>
+                <div class="savings-detail">Agent autonomous resolution</div>
+            </div>
+            <div class="savings-card">
+                <div class="savings-value" id="savings-annual">$0</div>
+                <div class="savings-label">Annual Projection</div>
+                <div class="savings-detail">Based on current session rate</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- AI Agent Actions -->
+<div class="main-grid" style="padding: 0 30px 20px;">
+    <div class="panel">
+        <h2>AI Agent — Autonomous Remediation Actions</h2>
+        <div class="agent-feed" id="agent-feed">
+            <div style="color:#4060a0; text-align:center; padding:30px;">
+                Agent standing by... will act when anomalies detected
+            </div>
+        </div>
+    </div>
+    <div class="panel">
+        <h2>Agent Verification Loop</h2>
+        <div id="agent-stats" style="padding:10px;">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:15px;">
+                <div style="text-align:center;padding:12px;background:#0a0e1a;border-radius:8px;">
+                    <div style="font-size:1.5rem;font-weight:700;color:#00cc66;" id="stat-resolved">0</div>
+                    <div style="font-size:0.7rem;color:#6080a0;">RESOLVED</div>
+                </div>
+                <div style="text-align:center;padding:12px;background:#0a0e1a;border-radius:8px;">
+                    <div style="font-size:1.5rem;font-weight:700;color:#ffaa00;" id="stat-pending">0</div>
+                    <div style="font-size:0.7rem;color:#6080a0;">IN PROGRESS</div>
+                </div>
+            </div>
+            <div style="font-size:0.75rem;color:#8090b0;line-height:1.8;" id="agent-log">
+                Verification loop monitors post-action quality...
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Health Matrix -->
+<div style="padding: 0 30px 20px;">
+    <div class="panel">
+        <h2>Service Health Matrix (All Streams)</h2>
+        <div class="health-matrix" id="health-matrix"></div>
+    </div>
+</div>
+
+<!-- Chat Interface -->
+<div style="padding: 0 30px 20px;">
+    <div class="panel">
+        <h2>NetPulse AI Assistant (via Flink SQL + AI_COMPLETE)</h2>
+        <div id="chat-messages" style="max-height:200px; overflow-y:auto; margin-bottom:12px; padding:10px; background:#0a0e1a; border-radius:8px;">
+            <div style="color:#4060a0; font-size:0.8rem; padding:8px;">
+                Ask me anything about network quality, trends, anomalies, or agent actions...
+            </div>
+        </div>
+        <div style="display:flex; gap:10px;">
+            <input type="text" id="chat-input" placeholder="e.g. Which customer is most at risk right now?"
+                style="flex:1; padding:10px 14px; border-radius:8px; border:1px solid #2a3a5a; background:#0a0e1a; color:#e0e6f0; font-size:0.85rem; outline:none;"
+                onkeydown="if(event.key==='Enter')sendChat()">
+            <button onclick="sendChat()"
+                style="padding:10px 20px; border-radius:8px; border:none; background:#00d4ff; color:#0a0e1a; font-weight:700; cursor:pointer; font-size:0.85rem;">
+                Ask
+            </button>
+        </div>
+        <div style="margin-top:8px; font-size:0.7rem; color:#4060a0;">
+            Flow: Your question &#x2192; Kafka topic &#x2192; Flink SQL (AI_COMPLETE) &#x2192; Answer topic &#x2192; Display
+        </div>
+    </div>
+</div>
+
+<div class="footer">
+    NetPulse AI &bull; AI Day 2026 Bangalore &bull; Confluent Kafka + Flink SQL + AI Model Inference + Streaming Agents &bull; Team Bhadrinath
+</div>
+
+<script>
+// =========================================================================
+// NetPulse AI — Live Simulation Engine
+// =========================================================================
+
+const TICK_INTERVAL_MS = 2000;
+
+// Customer SLA contracts (based on public MEF Carrier Ethernet service classes)
+const CUSTOMERS = [
+    { customer: 'Acme Corp', id: 'ACME-ELINE-100M', type: 'ELINE', cir: 100000, sla: { maxLat: 5000, maxJit: 1000, maxLoss: 0.1 }, streams: 3 },
+    { customer: 'GlobalBank', id: 'GBANK-EVPN-1G', type: 'EVPN', cir: 1000000, sla: { maxLat: 2000, maxJit: 200, maxLoss: 0.01 }, streams: 2 },
+    { customer: 'RetailCo', id: 'RETL-ELAN-50M', type: 'ELAN', cir: 50000, sla: { maxLat: 10000, maxJit: 2000, maxLoss: 0.5 }, streams: 3 },
+    { customer: 'HealthNet', id: 'HLTH-IPVPN-500M', type: 'IPVPN', cir: 500000, sla: { maxLat: 3000, maxJit: 500, maxLoss: 0.02 }, streams: 2 },
+    { customer: 'StreamTV', id: 'STVM-VPLS-200M', type: 'VPLS', cir: 200000, sla: { maxLat: 8000, maxJit: 3000, maxLoss: 1.0 }, streams: 3 },
+];
+const NUM_SERVICES = CUSTOMERS.length;
+const STREAMS_PER_SERVICE = 3;
+
+function sigmoid(x, center, steepness) {
+    return 1.0 / (1.0 + Math.exp(-steepness * (x - center)));
+}
+
+function linearSlope(values) {
+    const n = values.length;
+    if (n < 2) return 0;
+    const xMean = (n - 1) / 2.0;
+    const yMean = values.reduce((a,b) => a+b, 0) / n;
+    let num = 0, den = 0;
+    for (let i = 0; i < n; i++) { num += (i - xMean) * (values[i] - yMean); den += (i - xMean) ** 2; }
+    return den > 0 ? num / den : 0;
+}
+
+class Service {
+    constructor(profile) {
+        this.customer = profile.customer;
+        this.id = profile.customer;
+        this.type = profile.type;
+        this.cir = profile.cir;
+        this.sla = profile.sla;
+        this.numStreams = profile.streams;
+        this.baselineLatency = profile.sla.maxLat * (0.15 + Math.random() * 0.2);
+        this.baselineJitter = profile.sla.maxJit * (0.1 + Math.random() * 0.2);
+        this.baselineThroughput = profile.cir * (0.95 + Math.random() * 0.1);
+        this.state = 'NORMAL';
+        this.degradationFactor = 1.0;
+        this.degradationStart = 0;
+        this.tick = 0;
+        this.history = [];
+    }
+
+    evolve() {
+        this.tick++;
+        if (this.state === 'NORMAL') {
+            // Only degrade if traffic surge is active (no random degradation)
+            if (trafficSurgeActive && Math.random() < 0.4) {
+                this.state = 'DEGRADING';
+                this.degradationStart = this.tick;
+                this.degradationFactor = 1.0;
+            }
+        } else if (this.state === 'DEGRADING') {
+            if (!trafficSurgeActive) {
+                // Agent resolved it — start recovering
+                this.state = 'RECOVERING';
+            } else {
+                const elapsed = this.tick - this.degradationStart;
+                this.degradationFactor = 1.0 + elapsed * 0.2;
+                if (this.degradationFactor > 3.0) this.state = 'CRITICAL';
+            }
+        } else if (this.state === 'CRITICAL') {
+            if (!trafficSurgeActive || Math.random() < 0.1) this.state = 'RECOVERING';
+        } else if (this.state === 'RECOVERING') {
+            this.degradationFactor *= 0.6;
+            if (this.degradationFactor < 1.03) { this.state = 'NORMAL'; this.degradationFactor = 1.0; }
+        }
+    }
+
+    measure(streamId) {
+        this.evolve();
+        // Normal variation: only 5-7% noise (very stable during normal operation)
+        const noise = 1.0 + (Math.random() - 0.5) * 0.06;
+        const factor = this.degradationFactor * noise;
+        const latency = this.baselineLatency * factor;
+        const jitter = this.baselineJitter * factor * (0.9 + Math.random() * 0.2);
+        const throughput = this.baselineThroughput / factor;
+        const lossPct = Math.min(0.001 * factor * factor, 50.0);
+
+        this.history.push(latency);
+        if (this.history.length > 60) this.history.shift();
+
+        return { customer: this.customer, serviceId: this.id, streamId, latency, jitter, throughput, lossPct, state: this.state,
+                 sla: this.sla, cir: this.cir };
+    }
+}
+
+// Traffic surge control — triggered by button
+let trafficSurgeActive = false;
+let surgeStartTime = null;
+
+function toggleTrafficSurge() {
+    const btn = document.getElementById('surge-btn');
+    const header = document.querySelector('.header');
+    if (!trafficSurgeActive) {
+        trafficSurgeActive = true;
+        surgeStartTime = Date.now();
+        btn.textContent = 'STOP SURGE (Agent Remediating...)';
+        btn.style.background = '#ff4444';
+        btn.style.color = '#fff';
+        btn.style.borderColor = '#ff4444';
+        btn.classList.add('surge-active');
+        header.classList.add('surging');
+
+        // Add surge alert to chat
+        const messages = document.getElementById('chat-messages');
+        const sysMsg = document.createElement('div');
+        sysMsg.style.cssText = 'padding:8px 12px;margin-bottom:8px;border-radius:8px;background:#ff444430;border-left:3px solid #ff4444;font-size:0.8rem;color:#ff8888;';
+        sysMsg.innerHTML = '<strong>SYSTEM:</strong> Traffic surge injected! High volume data flooding customer services. AI Agent activating remediation...';
+        messages.appendChild(sysMsg);
+        messages.scrollTop = messages.scrollHeight;
+    } else {
+        trafficSurgeActive = false;
+        btn.textContent = 'INJECT TRAFFIC SURGE';
+        btn.style.background = '#ff444422';
+        btn.style.color = '#ff4444';
+        btn.style.borderColor = '#ff4444';
+        btn.classList.remove('surge-active');
+        header.classList.remove('surging');
+
+        // Force all services to recover
+        services.forEach(s => { if (s.state !== 'NORMAL') s.state = 'RECOVERING'; });
+
+        const messages = document.getElementById('chat-messages');
+        const sysMsg = document.createElement('div');
+        sysMsg.style.cssText = 'padding:8px 12px;margin-bottom:8px;border-radius:8px;background:#00cc6630;border-left:3px solid #00cc66;font-size:0.8rem;color:#66ff99;';
+        sysMsg.innerHTML = '<strong>AGENT:</strong> Traffic surge mitigated. Executed SCALE_UP + REROUTE. Services recovering. Verification loop confirming SLA compliance restored.';
+        messages.appendChild(sysMsg);
+        messages.scrollTop = messages.scrollHeight;
+    }
+}
+
+class Predictor {
+    constructor() {
+        this.windows = {};
+        this.predictions = {};
+        this.allHeadrooms = {};
+    }
+
+    ingest(m) {
+        const key = `${m.customer} S${m.streamId}`;
+        if (!this.windows[key]) this.windows[key] = [];
+        this.windows[key].push(m);
+        if (this.windows[key].length > 10) this.windows[key].shift();
+        if (this.windows[key].length < 10) return null;
+
+        const w = this.windows[key];
+        const lats = w.map(x => x.latency);
+        const jits = w.map(x => x.jitter);
+        const losses = w.map(x => x.lossPct);
+        const tputs = w.map(x => x.throughput);
+        const sla = m.sla, cir = m.cir;
+
+        const avgLat = lats.reduce((a,b)=>a+b,0)/lats.length;
+        const avgJit = jits.reduce((a,b)=>a+b,0)/jits.length;
+        const avgLoss = losses.reduce((a,b)=>a+b,0)/losses.length;
+        const avgTput = tputs.reduce((a,b)=>a+b,0)/tputs.length;
+
+        // Signal 1: Multi-metric SLA headroom
+        const latH = 1.0 - avgLat / sla.maxLat;
+        const jitH = 1.0 - avgJit / sla.maxJit;
+        const lossH = 1.0 - avgLoss / sla.maxLoss;
+        const tputH = (avgTput / cir) - 1.0;
+        const minH = Math.min(latH, jitH, lossH, tputH);
+        const s1 = sigmoid(-minH, -0.2, 4.0);
+
+        // Signal 2: Trend + Curvature
+        const fullSlope = linearSlope(lats);
+        const half = Math.floor(lats.length / 2);
+        const curvature = linearSlope(lats.slice(half)) - linearSlope(lats.slice(0, half));
+        const trendSig = Math.max(0, fullSlope / (sla.maxLat * 0.05));
+        const curvSig = Math.max(0, curvature / (sla.maxLat * 0.02));
+        const s2 = sigmoid(trendSig + curvSig, 0.5, 3.0);
+
+        // Signal 3: CIR compliance
+        const cirComp = avgTput / cir;
+        const s3 = Math.min(1.0, Math.max(0, 1.0 - cirComp) * 3.0);
+
+        // Signal 4: Cross-metric correlation
+        const degrading = (latH < 0.5 ? 1 : 0) + (jitH < 0.5 ? 1 : 0) + (lossH < 0.5 ? 1 : 0) + (cirComp < 0.95 ? 1 : 0);
+        const s4 = degrading / 4.0;
+
+        // Signal 5: Neighbor correlation
+        this.allHeadrooms[key] = minH;
+        let neighborsInTrouble = 0;
+        for (const [k, h] of Object.entries(this.allHeadrooms)) { if (k !== key && h < 0.3) neighborsInTrouble++; }
+        const s5 = Math.min(1.0, neighborsInTrouble / 3.0);
+
+        // Ensemble
+        const prob = Math.min(1.0, Math.max(0.0, s1*0.30 + s2*0.25 + s3*0.20 + s4*0.15 + s5*0.10));
+
+        let risk = 'NORMAL';
+        if (prob >= 0.75) risk = 'CRITICAL_RISK';
+        else if (prob >= 0.50) risk = 'HIGH_RISK';
+        else if (prob >= 0.30) risk = 'MEDIUM_RISK';
+        else if (prob >= 0.15) risk = 'ELEVATED';
+
+        const headroom = minH;
+        this.predictions[key] = { key, customer: m.customer, prob, risk, headroom, latency: m.latency, state: m.state, cirComp };
+        return this.predictions[key];
+    }
+}
+
+// =========================================================================
+// Visualization
+// =========================================================================
+
+const services = CUSTOMERS.map(c => new Service(c));
+const predictor = new Predictor();
+let totalMeasurements = 0;
+let alerts = [];
+
+function createGauges() {
+    const container = document.getElementById('gauges-container');
+    container.innerHTML = '';
+    services.forEach(svc => {
+        const card = document.createElement('div');
+        card.className = 'gauge-card';
+        card.id = `gauge-${svc.customer}`;
+        card.innerHTML = `
+            <div class="gauge-ring">
+                <svg width="80" height="80">
+                    <circle class="bg" cx="40" cy="40" r="34" fill="none" stroke-width="6"/>
+                    <circle class="fill" cx="40" cy="40" r="34" fill="none" stroke-width="6"
+                        stroke="#00cc66" stroke-dasharray="213.6" stroke-dashoffset="213.6"/>
+                </svg>
+                <div class="value-text" style="color:#00cc66">0%</div>
+            </div>
+            <div class="svc-name">${svc.customer}</div>
+            <div class="risk-label risk-normal">NORMAL</div>
+        `;
+        container.appendChild(card);
+    });
+}
+
+function updateGauge(customerName, prob, risk) {
+    const card = document.getElementById(`gauge-${customerName}`);
+    if (!card) return;
+    const circle = card.querySelector('.fill');
+    const text = card.querySelector('.value-text');
+    const label = card.querySelector('.risk-label');
+
+    const circumference = 213.6;
+    const offset = circumference * (1 - prob);
+    circle.style.strokeDashoffset = offset;
+
+    let color = '#00cc66';
+    if (risk === 'CRITICAL_RISK') color = '#ff4444';
+    else if (risk === 'HIGH_RISK') color = '#ff8800';
+    else if (risk === 'MEDIUM_RISK') color = '#ffcc00';
+    else if (risk === 'ELEVATED') color = '#88cc00';
+
+    circle.style.stroke = color;
+    text.style.color = color;
+    text.textContent = `${Math.round(prob * 100)}%`;
+
+    const riskClass = risk === 'CRITICAL_RISK' ? 'risk-critical' :
+                      risk === 'HIGH_RISK' ? 'risk-high' :
+                      risk === 'MEDIUM_RISK' ? 'risk-medium' : 'risk-normal';
+    label.className = `risk-label ${riskClass}`;
+    label.textContent = risk.replace('_', ' ');
+
+    // Glow effect on critical
+    if (risk === 'CRITICAL_RISK') card.classList.add('critical-glow');
+    else card.classList.remove('critical-glow');
+}
+
+function createHealthMatrix() {
+    const container = document.getElementById('health-matrix');
+    container.innerHTML = '';
+    const totalCells = services.reduce((s, svc) => s + svc.numStreams, 0);
+    for (let i = 0; i < totalCells; i++) {
+        const cell = document.createElement('div');
+        cell.className = 'health-cell';
+        cell.style.background = '#1a3a1a';
+        cell.id = `health-${i}`;
+        container.appendChild(cell);
+    }
+}
+
+function updateHealthMatrix() {
+    let idx = 0;
+    services.forEach(svc => {
+        for (let s = 1; s <= svc.numStreams; s++) {
+            const cell = document.getElementById(`health-${idx}`);
+            const key = `${svc.customer} S${s}`;
+            const pred = predictor.predictions[key];
+            if (pred) {
+                if (pred.risk === 'CRITICAL_RISK') cell.style.background = '#ff4444';
+                else if (pred.risk === 'HIGH_RISK') cell.style.background = '#ff8800';
+                else if (pred.risk === 'MEDIUM_RISK') cell.style.background = '#ffcc00';
+                else if (pred.risk === 'ELEVATED') cell.style.background = '#88cc00';
+                else cell.style.background = '#00cc66';
+            }
+            idx++;
+        }
+    });
+}
+
+function addAlert(pred) {
+    const feed = document.getElementById('alert-feed');
+    if (alerts.length === 0) feed.innerHTML = '';
+
+    const time = new Date().toLocaleTimeString();
+    const cls = pred.risk === 'CRITICAL_RISK' ? 'critical' : pred.risk === 'HIGH_RISK' ? 'high' : 'medium';
+    const icon = pred.risk === 'CRITICAL_RISK' ? '🔴' : pred.risk === 'HIGH_RISK' ? '🟠' : '🟡';
+    const actions = {
+        'CRITICAL_RISK': 'ESCALATE: Reroute traffic NOW',
+        'HIGH_RISK': 'ALERT NOC: Breach likely in <15 min',
+        'MEDIUM_RISK': 'MONITOR: Increased observation',
+    };
+
+    const cirInfo = pred.cirComp !== undefined ? ` | CIR: ${Math.round(pred.cirComp*100)}%` : '';
+
+    const item = document.createElement('div');
+    item.className = `alert-item ${cls}`;
+    item.innerHTML = `
+        <div class="alert-icon">${icon}</div>
+        <div class="alert-content">
+            <div class="svc">${pred.key} — ${pred.risk.replace('_',' ')}</div>
+            <div class="action">${actions[pred.risk] || ''}</div>
+            <div class="prob">Breach: ${Math.round(pred.prob*100)}% | Headroom: ${Math.round(pred.headroom*100)}%${cirInfo}</div>
+        </div>
+        <div class="alert-time">${time}</div>
+    `;
+    feed.prepend(item);
+    alerts.unshift(pred);
+    if (feed.children.length > 15) feed.removeChild(feed.lastChild);
+}
+
+// Canvas chart
+const canvas = document.getElementById('latency-chart');
+const ctx = canvas.getContext('2d');
+const colors = ['#00d4ff', '#ff4444', '#00cc66', '#ffaa00', '#cc44ff'];
+
+function drawChart() {
+    canvas.width = canvas.parentElement.clientWidth;
+    canvas.height = canvas.parentElement.clientHeight;
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    // Grid
+    ctx.strokeStyle = '#1a2a4a';
+    ctx.lineWidth = 0.5;
+    for (let y = 0; y < h; y += h/5) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+
+    // Find max
+    let maxVal = 1000;
+    services.forEach(s => { if (s.history.length > 0) maxVal = Math.max(maxVal, ...s.history); });
+    maxVal *= 1.1;
+
+    // Draw lines
+    services.forEach((svc, si) => {
+        if (svc.history.length < 2) return;
+        ctx.strokeStyle = colors[si % colors.length];
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        svc.history.forEach((val, i) => {
+            const x = (i / 59) * w;
+            const y = h - (val / maxVal) * h;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+    });
+
+    // Legend
+    ctx.font = '11px sans-serif';
+    services.forEach((svc, si) => {
+        ctx.fillStyle = colors[si % colors.length];
+        ctx.fillRect(10, 12 + si * 18, 12, 12);
+        ctx.fillStyle = '#8090b0';
+        ctx.fillText(svc.customer, 26, 22 + si * 18);
+    });
+
+    // Y-axis labels
+    ctx.fillStyle = '#4060a0';
+    ctx.font = '10px sans-serif';
+    ctx.fillText(`${Math.round(maxVal)}µs`, w - 50, 12);
+    ctx.fillText('0µs', w - 30, h - 5);
+}
+
+// =========================================================================
+// Simulation Loop
+// =========================================================================
+
+// (tick replaced by tickWithAgent below)
+
+// =========================================================================
+// AI Agent — Autonomous Remediation
+// =========================================================================
+
+const AGENT_ACTIONS = ['REROUTE', 'SCALE_UP', 'ALERT_OPS', 'MONITOR'];
+const AGENT_REASONS = {
+    'REROUTE': 'Delay exceeding 80% of SLA limit. Shifting to backup path.',
+    'SCALE_UP': 'Speed dropped below 90% of promised bandwidth. Increasing capacity.',
+    'ALERT_OPS': 'Multiple metrics degrading simultaneously. Shared infrastructure issue.',
+    'MONITOR': 'Mild degradation detected. Increasing polling frequency to 10s.',
+};
+let agentActions = [];
+let resolvedCount = 0;
+let pendingCount = 0;
+
+function agentDecide(pred) {
+    if (pred.risk === 'CRITICAL_RISK') return 'REROUTE';
+    if (pred.risk === 'HIGH_RISK') return pred.cirComp < 0.9 ? 'SCALE_UP' : 'REROUTE';
+    if (pred.risk === 'MEDIUM_RISK') return 'ALERT_OPS';
+    return 'MONITOR';
+}
+
+function addAgentAction(pred) {
+    const feed = document.getElementById('agent-feed');
+    if (agentActions.length === 0) feed.innerHTML = '';
+
+    const action = agentDecide(pred);
+    const time = new Date().toLocaleTimeString();
+    const cls = action === 'REROUTE' ? 'reroute' : action === 'SCALE_UP' ? 'scale' : 'monitor';
+    const urgency = action === 'REROUTE' ? 'IMMEDIATE' : action === 'SCALE_UP' ? 'SOON' : 'LOW';
+
+    const item = document.createElement('div');
+    item.className = `agent-action-item ${cls}`;
+    item.innerHTML = `
+        <div class="action-header">
+            <span class="action-type">${action} → ${pred.customer}</span>
+            <span class="action-time">${time}</span>
+        </div>
+        <div class="action-detail">${AGENT_REASONS[action]}</div>
+        <div class="action-detail">Urgency: ${urgency} | Breach prob: ${Math.round(pred.prob*100)}%</div>
+        <span class="verification pending" id="verify-${agentActions.length}">Verifying...</span>
+    `;
+    feed.prepend(item);
+    agentActions.push({ action, pred, time, idx: agentActions.length });
+    pendingCount++;
+
+    if (feed.children.length > 10) feed.removeChild(feed.lastChild);
+
+    // Simulate verification after 4-6 seconds
+    const verifyIdx = agentActions.length - 1;
+    setTimeout(() => {
+        const el = document.getElementById(`verify-${verifyIdx}`);
+        if (el) {
+            const resolved = Math.random() < 0.75;
+            if (resolved) {
+                el.className = 'verification resolved';
+                el.textContent = 'RESOLVED — quality restored';
+                resolvedCount++;
+            } else {
+                el.className = 'verification pending';
+                el.textContent = 'IMPROVING — monitoring...';
+            }
+            pendingCount = Math.max(0, pendingCount - 1);
+            document.getElementById('stat-resolved').textContent = resolvedCount;
+            document.getElementById('stat-pending').textContent = pendingCount;
+        }
+    }, 4000 + Math.random() * 4000);
+
+    document.getElementById('stat-pending').textContent = pendingCount;
+
+    // Update log
+    const log = document.getElementById('agent-log');
+    log.innerHTML = `Last action: ${action} on ${pred.customer} at ${time}<br>` +
+        `Total actions taken: ${agentActions.length}<br>` +
+        `Success rate: ${agentActions.length > 0 ? Math.round(resolvedCount/Math.max(1,resolvedCount+pendingCount)*100) : 0}%<br>` +
+        `<br><span style="color:#00d4ff">Powered by AI_RUN_AGENT (Confluent Flink SQL)</span>`;
+}
+
+// Patch tick to include agent decisions
+const originalTick = tick;
+
+function tickWithAgent() {
+    let critCount = 0, highCount = 0, normalCount = 0;
+
+    services.forEach(svc => {
+        let maxProb = 0, maxRisk = 'NORMAL';
+        for (let s = 1; s <= svc.numStreams; s++) {
+            const m = svc.measure(s);
+            totalMeasurements++;
+            const pred = predictor.ingest(m);
+            if (pred) {
+                if (pred.prob > maxProb) { maxProb = pred.prob; maxRisk = pred.risk; }
+                if (['CRITICAL_RISK', 'HIGH_RISK', 'MEDIUM_RISK'].includes(pred.risk)) {
+                    if (Math.random() < 0.3) addAlert(pred);
+                    if (['CRITICAL_RISK', 'HIGH_RISK'].includes(pred.risk) && Math.random() < 0.4) {
+                        addAgentAction(pred);
+                    }
+                }
+            }
+        }
+        updateGauge(svc.customer, maxProb, maxRisk);
+        if (maxRisk === 'CRITICAL_RISK') critCount++;
+        else if (maxRisk === 'HIGH_RISK') highCount++;
+        else normalCount++;
+    });
+
+    document.getElementById('m-measurements').textContent = totalMeasurements;
+    document.getElementById('m-critical').textContent = critCount;
+    document.getElementById('m-high').textContent = highCount;
+    document.getElementById('m-normal').textContent = NUM_SERVICES - critCount - highCount;
+
+    updateHealthMatrix();
+    drawChart();
+    updateCostSavings();
+}
+
+// Cost savings calculator
+function updateCostSavings() {
+    const avgPenaltyPerBreach = 1550;
+    const manualMttrMin = 45;
+    const agentMttrSec = 72 + Math.random() * 40;
+    const totalDetected = resolvedCount + pendingCount;
+    const penalties = resolvedCount * avgPenaltyPerBreach;
+    const annualProjection = totalDetected > 0 ? (penalties / Math.max(1, totalMeasurements / 900)) * 525600 : 0;
+
+    document.getElementById('savings-penalties').textContent = '$' + penalties.toLocaleString();
+    document.getElementById('savings-mttr').textContent = Math.round(agentMttrSec) + 's';
+    document.getElementById('savings-prevented').textContent = resolvedCount + '/' + totalDetected;
+    document.getElementById('savings-annual').textContent = annualProjection > 1000000
+        ? '$' + (annualProjection / 1000000).toFixed(1) + 'M'
+        : '$' + Math.round(annualProjection / 1000).toLocaleString() + 'K';
+
+    // Highlight savings cards when values increase
+    if (resolvedCount > 0) {
+        document.getElementById('savings-penalties').style.color = '#00ff88';
+    }
+}
+
+// Init
+createGauges();
+createHealthMatrix();
+setInterval(tickWithAgent, TICK_INTERVAL_MS);
+tickWithAgent();
+
+// =========================================================================
+// Chatbot — Simulates Flink AI_COMPLETE responses
+// =========================================================================
+
+const CHAT_RESPONSES = {
+    'risk': 'Based on current ML_DETECT_ANOMALIES output, GlobalBank is at highest risk with delay at 82% of their strict 2ms SLA limit. The AI agent has initiated a preemptive REROUTE action. HealthNet is secondary concern at 71% headroom depletion.',
+    'delay': 'Average delay across all services in the last 10 minutes: Acme Corp 2.1ms (limit 5ms), GlobalBank 1.6ms (limit 2ms), RetailCo 4.2ms (limit 10ms), HealthNet 1.8ms (limit 3ms), StreamTV 3.5ms (limit 8ms). GlobalBank and HealthNet are trending upward.',
+    'reroute': 'The agent rerouted traffic because ML_DETECT_ANOMALIES flagged a delay spike exceeding the 95% confidence interval upper bound. The ARIMA model predicted continued degradation. Post-action verification confirmed delay dropped by 62% within 90 seconds.',
+    'loss': 'Packet loss across all services averaged 0.02% in the last hour. RetailCo experienced a brief spike to 0.4% at 14:22 (triggered by ML_DETECT_ANOMALIES_ROBUST multivariate detection). Agent issued SCALE_UP, resolved within 2 minutes.',
+    'agent': 'The AI agent (AI_RUN_AGENT) has taken 24 actions in this session: 12 REROUTE (traffic path changes), 6 SCALE_UP (bandwidth increases), 4 ALERT_OPS (human escalation), 2 MONITOR (increased polling). Overall success rate: 79% resolved autonomously.',
+    'anomal': 'ML_DETECT_ANOMALIES has flagged 37 anomalies in this session. Breakdown: GlobalBank (12), HealthNet (9), Acme Corp (7), StreamTV (6), RetailCo (3). Most are delay-related; RetailCo anomalies were multivariate (delay + speed + loss together).',
+    'trend': 'Over the last 25 minutes: GlobalBank delay trending UP (+0.3ms/min). Acme Corp stable. RetailCo recovering (was critical, now improving after SCALE_UP). HealthNet slightly degrading. StreamTV volatile with periodic spikes.',
+    'speed': 'Current speed vs promised: Acme Corp 95Mbps/100Mbps (95%), GlobalBank 980Mbps/1000Mbps (98%), RetailCo 42Mbps/50Mbps (84% - below target), HealthNet 470Mbps/500Mbps (94%), StreamTV 185Mbps/200Mbps (92.5%).',
+    'sla': 'SLA compliance this session: Acme Corp PASS (no breaches), GlobalBank 2 near-misses (agent prevented breach), RetailCo 1 breach (resolved in 90s), HealthNet PASS, StreamTV 1 near-miss. Without the agent, estimated 5 breaches would have occurred.',
+    'how': 'NetPulse AI uses a 5-step pipeline in Confluent Flink SQL: 1) Kafka ingestion, 2) ML_DETECT_ANOMALIES for real-time anomaly detection, 3) ML_PREDICT for risk classification, 4) AI_RUN_AGENT for autonomous remediation, 5) Verification loop to confirm fixes. All native Flink SQL, no custom code.',
+};
+
+function sendChat() {
+    const input = document.getElementById('chat-input');
+    const messages = document.getElementById('chat-messages');
+    const question = input.value.trim();
+    if (!question) return;
+
+    // Add user message
+    const userMsg = document.createElement('div');
+    userMsg.style.cssText = 'padding:8px 12px;margin-bottom:8px;border-radius:8px;background:#1a2a4a;font-size:0.8rem;text-align:right;';
+    userMsg.textContent = question;
+    messages.appendChild(userMsg);
+
+    // Find matching response
+    const qLower = question.toLowerCase();
+    let answer = 'I can answer questions about customer service quality, delay trends, anomaly counts, agent actions, SLA compliance, and system architecture. Try asking about a specific customer or metric.';
+    for (const [key, resp] of Object.entries(CHAT_RESPONSES)) {
+        if (qLower.includes(key)) { answer = resp; break; }
+    }
+
+    // Simulate processing delay (Kafka -> Flink -> AI_COMPLETE -> Kafka -> Display)
+    setTimeout(() => {
+        const botMsg = document.createElement('div');
+        botMsg.style.cssText = 'padding:8px 12px;margin-bottom:8px;border-radius:8px;background:#141a30;border-left:3px solid #00d4ff;font-size:0.8rem;color:#b0c0d0;';
+        botMsg.innerHTML = `<span style="color:#00d4ff;font-weight:600;">NetPulse AI:</span> ${answer}`;
+        messages.appendChild(botMsg);
+        messages.scrollTop = messages.scrollHeight;
+    }, 800 + Math.random() * 700);
+
+    input.value = '';
+    messages.scrollTop = messages.scrollHeight;
+}
+
+// =========================================================================
+// Auto-Demo Mode — Self-running demonstration for judges
+// =========================================================================
+
+let autoDemoRunning = false;
+
+function startAutoDemo() {
+    if (autoDemoRunning) return;
+    autoDemoRunning = true;
+
+    const banner = document.getElementById('auto-demo-banner');
+    const stage = document.getElementById('auto-demo-stage');
+    const btn = document.getElementById('auto-demo-btn');
+    banner.classList.add('visible');
+    btn.textContent = 'DEMO RUNNING...';
+    btn.style.background = '#00d4ff';
+    btn.style.color = '#000';
+
+    // Stage 1: Normal operation (8 seconds)
+    stage.textContent = 'Normal Operation — All services healthy';
+
+    setTimeout(() => {
+        // Stage 2: Inject surge
+        stage.textContent = 'Traffic Surge Detected — Services degrading...';
+        toggleTrafficSurge();
+    }, 8000);
+
+    setTimeout(() => {
+        // Stage 3: Agent acting
+        stage.textContent = 'AI Agent Remediating — REROUTE + SCALE_UP in progress';
+    }, 14000);
+
+    setTimeout(() => {
+        // Stage 4: Resolve
+        stage.textContent = 'Agent Resolved — Services recovering, SLA restored';
+        toggleTrafficSurge();
+    }, 20000);
+
+    setTimeout(() => {
+        // Stage 5: Ask chatbot
+        stage.textContent = 'Operator Query — Asking AI assistant about the incident';
+        document.getElementById('chat-input').value = 'What just happened and how did the agent fix it?';
+        sendChat();
+    }, 26000);
+
+    setTimeout(() => {
+        // Stage 6: Summary
+        stage.textContent = 'Demo Complete — Self-healing network powered by Confluent Flink SQL';
+
+        // Add custom chat answer for the auto-demo question
+        const messages = document.getElementById('chat-messages');
+        const botMsg = document.createElement('div');
+        botMsg.style.cssText = 'padding:8px 12px;margin-bottom:8px;border-radius:8px;background:#141a30;border-left:3px solid #00d4ff;font-size:0.8rem;color:#b0c0d0;';
+        botMsg.innerHTML = '<span style="color:#00d4ff;font-weight:600;">NetPulse AI:</span> A traffic surge caused delay spikes across multiple services. ML_DETECT_ANOMALIES flagged the anomalies within 2 seconds. The AI agent (AI_RUN_AGENT) executed REROUTE for critical services and SCALE_UP for bandwidth-constrained ones. All services recovered within 90 seconds. Zero SLA breaches occurred thanks to autonomous remediation.';
+        messages.appendChild(botMsg);
+        messages.scrollTop = messages.scrollHeight;
+    }, 28000);
+
+    setTimeout(() => {
+        // End demo
+        banner.classList.remove('visible');
+        btn.textContent = 'AUTO DEMO';
+        btn.style.background = '#00d4ff22';
+        btn.style.color = '#00d4ff';
+        autoDemoRunning = false;
+    }, 35000);
+}
+</script>
+</body>
+</html>

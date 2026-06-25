@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NetPulse AI — Hackathon Pitch Deck</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0a0e1a; color: #e0e6f0; overflow: hidden; }
+        .slide {
+            width: 100vw; height: 100vh;
+            display: none; flex-direction: column;
+            justify-content: center; align-items: center;
+            padding: 60px 80px;
+            position: relative;
+        }
+        .slide.active { display: flex; }
+        .slide h1 { font-size: 3.2rem; color: #00d4ff; margin-bottom: 20px; text-align: center; }
+        .slide h2 { font-size: 2rem; color: #8090b0; margin-bottom: 30px; text-align: center; font-weight: 400; }
+        .slide h3 { font-size: 1.5rem; color: #00d4ff; margin-bottom: 20px; }
+        .slide p { font-size: 1.3rem; line-height: 1.8; color: #b0c0d0; text-align: center; max-width: 900px; }
+        .slide ul { font-size: 1.2rem; line-height: 2.2; color: #b0c0d0; list-style: none; max-width: 800px; }
+        .slide ul li::before { content: "\2192  "; color: #00d4ff; font-weight: 700; }
+        .slide .highlight { color: #00d4ff; font-weight: 700; }
+        .slide .red { color: #ff4444; }
+        .slide .green { color: #00cc66; }
+        .slide .orange { color: #ffaa00; }
+
+        .slide-number {
+            position: absolute; bottom: 20px; right: 40px;
+            color: #4060a0; font-size: 0.9rem;
+        }
+        .slide-footer {
+            position: absolute; bottom: 20px; left: 40px;
+            color: #4060a0; font-size: 0.8rem;
+        }
+
+        .nav-hint {
+            position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+            color: #4060a0; font-size: 0.8rem;
+        }
+
+        .title-slide h1 { font-size: 4rem; margin-bottom: 10px; }
+        .title-slide h2 { font-size: 1.8rem; color: #6080a0; }
+        .title-slide .tagline { font-size: 1.4rem; color: #ffaa00; margin-top: 30px; font-style: italic; }
+
+        .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; width: 100%; max-width: 1100px; }
+        .col { text-align: left; }
+        .col h3 { margin-bottom: 15px; }
+        .col ul { font-size: 1.1rem; line-height: 2; }
+
+        .impact-table { width: 100%; max-width: 900px; border-collapse: collapse; margin-top: 20px; }
+        .impact-table th, .impact-table td { padding: 14px 20px; text-align: left; border-bottom: 1px solid #2a3a5a; font-size: 1.1rem; }
+        .impact-table th { color: #8090b0; font-weight: 400; text-transform: uppercase; font-size: 0.9rem; }
+        .impact-table td:first-child { color: #e0e6f0; font-weight: 600; }
+
+        .tech-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; width: 100%; max-width: 900px; margin-top: 20px; }
+        .tech-card { background: #141a30; border: 1px solid #2a3a5a; border-radius: 12px; padding: 24px; text-align: center; }
+        .tech-card h4 { color: #00d4ff; font-size: 1rem; margin-bottom: 8px; }
+        .tech-card p { font-size: 0.9rem; color: #8090b0; }
+
+        .big-number { font-size: 5rem; font-weight: 700; color: #00cc66; margin: 10px 0; }
+        .big-label { font-size: 1.2rem; color: #8090b0; }
+    </style>
+</head>
+<body>
+
+<!-- SLIDE 1: Title -->
+<div class="slide active title-slide">
+    <h1>NetPulse AI</h1>
+    <h2>A Self-Healing Network Powered by Confluent Flink SQL</h2>
+    <p class="tagline">"The network that fixes itself — before customers even notice."</p>
+    <div class="slide-footer">AI Day 2026 Bangalore | Hackathon</div>
+    <div class="slide-number">1/5</div>
+</div>
+
+<!-- SLIDE 2: Problem -->
+<div class="slide">
+    <h1>The Problem</h1>
+    <h2>Service providers lose millions in SLA penalties every year</h2>
+    <div class="two-col">
+        <div class="col">
+            <h3 class="red">Today's Reality</h3>
+            <ul>
+                <li>Alerts fire <span class="red">AFTER</span> the breach</li>
+                <li>1000s of noisy threshold alarms</li>
+                <li>Manual investigation takes hours</li>
+                <li>No prediction, only reaction</li>
+                <li>Static rules miss gradual degradation</li>
+            </ul>
+        </div>
+        <div class="col">
+            <h3 class="green">With NetPulse AI</h3>
+            <ul>
+                <li>Predicts breaches <span class="green">15 min ahead</span></li>
+                <li>5-10 smart AI predictions</li>
+                <li>Agent fixes in <span class="green">90 seconds</span></li>
+                <li>Closed-loop verification</li>
+                <li>Learns what "normal" looks like per customer</li>
+            </ul>
+        </div>
+    </div>
+    <div class="slide-footer">AI Day 2026 Bangalore</div>
+    <div class="slide-number">2/5</div>
+</div>
+
+<!-- SLIDE 3: Architecture + How It Works -->
+<div class="slide">
+    <h1>How It Works</h1>
+    <h2>5-step pipeline — 100% Confluent Flink SQL</h2>
+    <div class="tech-grid">
+        <div class="tech-card">
+            <h4>1. SENSE</h4>
+            <p>Kafka Producer streams quality measurements from 5 customer services</p>
+        </div>
+        <div class="tech-card">
+            <h4>2. DETECT</h4>
+            <p>ML_DETECT_ANOMALIES<br>(built-in ARIMA) flags deviations in real-time</p>
+        </div>
+        <div class="tech-card">
+            <h4>3. PREDICT</h4>
+            <p>ML_PREDICT with managed AI model classifies SLA breach risk</p>
+        </div>
+        <div class="tech-card">
+            <h4>4. ACT</h4>
+            <p>AI_RUN_AGENT autonomously reroutes traffic or scales bandwidth</p>
+        </div>
+        <div class="tech-card">
+            <h4>5. VERIFY</h4>
+            <p>Closed-loop feedback confirms the fix worked via Flink</p>
+        </div>
+        <div class="tech-card">
+            <h4>+ CHAT</h4>
+            <p>Natural language Q&amp;A via AI_COMPLETE for operator queries</p>
+        </div>
+    </div>
+    <p style="margin-top:30px; font-size:1rem; color:#6080a0;">Schema Registry (Avro) enforces data contracts across all 7 Kafka topics</p>
+    <div class="slide-footer">AI Day 2026 Bangalore</div>
+    <div class="slide-number">3/5</div>
+</div>
+
+<!-- SLIDE 4: Business Impact -->
+<div class="slide">
+    <h1>Business Impact</h1>
+    <table class="impact-table">
+        <tr><th>Metric</th><th>Without NetPulse</th><th>With NetPulse</th></tr>
+        <tr><td>SLA Breach Detection</td><td class="red">After the fact</td><td class="green">15 minutes ahead</td></tr>
+        <tr><td>Alert Noise</td><td class="red">1000s of alarms</td><td class="green">5-10 smart predictions</td></tr>
+        <tr><td>Mean Time to Fix</td><td class="red">45 minutes (manual)</td><td class="green">90 seconds (autonomous)</td></tr>
+        <tr><td>Penalty Costs</td><td class="red">Millions / year</td><td class="green">60-80% reduction</td></tr>
+        <tr><td>Human Intervention</td><td class="red">Required for every incident</td><td class="green">79% resolved without humans</td></tr>
+    </table>
+    <div style="margin-top:40px; text-align:center;">
+        <span class="big-number">$2.1M</span>
+        <div class="big-label">Projected Annual Savings (per provider)</div>
+    </div>
+    <div class="slide-footer">AI Day 2026 Bangalore</div>
+    <div class="slide-number">4/5</div>
+</div>
+
+<!-- SLIDE 5: Why We Win -->
+<div class="slide">
+    <h1>Why This Wins</h1>
+    <div class="two-col">
+        <div class="col">
+            <h3 class="orange">Confluent Stack Used</h3>
+            <ul>
+                <li>Kafka Producer + Connectors</li>
+                <li>Schema Registry (Stream Governance)</li>
+                <li>Flink SQL Stream Processing</li>
+                <li>ML_DETECT_ANOMALIES (built-in ML)</li>
+                <li>ML_PREDICT (AI Model Inference)</li>
+                <li>AI_RUN_AGENT (Streaming Agent)</li>
+                <li>AI_COMPLETE (Chatbot)</li>
+            </ul>
+        </div>
+        <div class="col">
+            <h3 class="highlight">Differentiators</h3>
+            <ul>
+                <li>Not just dashboards — <span class="green">takes action</span></li>
+                <li>Not just detection — <span class="green">predicts + fixes</span></li>
+                <li>Closed-loop <span class="green">verification</span></li>
+                <li>Natural language interface</li>
+                <li>100% Flink SQL — zero custom ML code</li>
+                <li>Maximum use of Confluent Intelligence</li>
+            </ul>
+        </div>
+    </div>
+    <p style="margin-top:40px; font-size:1.3rem; color:#ffaa00; font-style:italic;">
+        "A self-healing network powered entirely by Confluent Flink SQL.<br>
+        The network fixes itself."
+    </p>
+    <div class="slide-footer">AI Day 2026 Bangalore | Team NetPulse AI</div>
+    <div class="slide-number">5/5</div>
+</div>
+
+<div class="nav-hint">Use arrow keys or click to navigate | Press F for fullscreen</div>
+
+<script>
+let currentSlide = 0;
+const slides = document.querySelectorAll('.slide');
+
+function showSlide(n) {
+    slides[currentSlide].classList.remove('active');
+    currentSlide = (n + slides.length) % slides.length;
+    slides[currentSlide].classList.add('active');
+}
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ') showSlide(currentSlide + 1);
+    if (e.key === 'ArrowLeft') showSlide(currentSlide - 1);
+    if (e.key === 'f' || e.key === 'F') document.documentElement.requestFullscreen();
+});
+
+document.addEventListener('click', (e) => {
+    if (e.clientX > window.innerWidth / 2) showSlide(currentSlide + 1);
+    else showSlide(currentSlide - 1);
+});
+</script>
+</body>
+</html>

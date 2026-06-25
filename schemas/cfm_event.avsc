@@ -1,0 +1,19 @@
+{
+  "type": "record",
+  "name": "CfmEvent",
+  "namespace": "ai.netpulse.oam.cfm",
+  "doc": "IEEE 802.1ag Connectivity Fault Management event. Reports MEP connectivity status changes.",
+  "fields": [
+    {"name": "event_id", "type": "string", "doc": "Unique event identifier (UUID)"},
+    {"name": "timestamp", "type": "string", "doc": "ISO-8601 UTC timestamp of event"},
+    {"name": "domain_name", "type": "string", "doc": "Maintenance Domain name"},
+    {"name": "domain_level", "type": "int", "doc": "MD level (0-7)"},
+    {"name": "association_name", "type": "string", "doc": "Maintenance Association name"},
+    {"name": "mep_id", "type": "int", "doc": "Local MEP identifier (1-8191)"},
+    {"name": "remote_mep_id", "type": "int", "doc": "Remote MEP identifier (1-8191)"},
+    {"name": "event_type", "type": "string", "doc": "CC_RECEIVED, CC_TIMEOUT, RDI_RECEIVED, PORT_STATUS_CHANGE, INTERFACE_STATUS_CHANGE, AIS_RECEIVED, LCK_RECEIVED"},
+    {"name": "severity", "type": "string", "doc": "INFO, WARNING, CRITICAL"},
+    {"name": "vlan_id", "type": "int", "doc": "VLAN ID for the service"},
+    {"name": "interface", "type": "string", "doc": "Physical interface identifier"}
+  ]
+}

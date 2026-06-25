@@ -1,0 +1,19 @@
+{
+  "type": "record",
+  "name": "TwampMeasurement",
+  "namespace": "ai.netpulse.oam.twamp",
+  "doc": "RFC 5357 TWAMP (Two-Way Active Measurement Protocol) measurement result.",
+  "fields": [
+    {"name": "session_id", "type": "string", "doc": "TWAMP session identifier"},
+    {"name": "timestamp", "type": "string", "doc": "ISO-8601 UTC timestamp of measurement"},
+    {"name": "sender_address", "type": "string", "doc": "TWAMP sender IP address"},
+    {"name": "reflector_address", "type": "string", "doc": "TWAMP reflector IP address"},
+    {"name": "round_trip_delay_us", "type": "double", "doc": "Round-trip delay in microseconds"},
+    {"name": "forward_delay_us", "type": "double", "doc": "Forward (sender→reflector) delay in microseconds"},
+    {"name": "reverse_delay_us", "type": "double", "doc": "Reverse (reflector→sender) delay in microseconds"},
+    {"name": "jitter_us", "type": "double", "doc": "Delay variation in microseconds"},
+    {"name": "packet_loss_pct", "type": "double", "doc": "Packet loss percentage (0.0 to 100.0)"},
+    {"name": "dscp", "type": "int", "doc": "DSCP value used for the test packets"},
+    {"name": "packet_size_bytes", "type": "int", "doc": "Test packet size in bytes"}
+  ]
+}
